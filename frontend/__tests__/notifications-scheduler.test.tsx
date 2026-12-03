@@ -15,6 +15,7 @@ jest.mock(
     cancelScheduledNotificationAsync: jest.fn(),
     setNotificationChannelAsync: jest.fn(),
     AndroidImportance: { DEFAULT: 3 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
   }),
   { virtual: true }
 );
@@ -44,7 +45,7 @@ describeNative('Task reminders scheduler', () => {
     const id = await scheduleTaskReminder({ id: 't9', title: 'Entregar', dueDate: '2026-12-10', dueTime: '09:30' });
     expect(mockRequestPermissions).toHaveBeenCalled();
     expect(mockSchedule).toHaveBeenCalledWith(
-      expect.objectContaining({ identifier: 'task-t9', trigger: when })
+      expect.objectContaining({ identifier: 'task-t9', trigger: expect.objectContaining({ date: when }) })
     );
     expect(mockSchedule).toHaveBeenCalledWith(
       expect.objectContaining({ content: expect.objectContaining({ title: expect.stringContaining('Entregar') }) })

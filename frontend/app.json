@@ -10,6 +10,12 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-notifications",
+        {
+          "color": "#1A1814"
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

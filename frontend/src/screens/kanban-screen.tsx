@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useScrollFocusedIntoView, useScrollToFocusedInput } from '@/hooks/use-scroll-to-focused-input';
 import { Board, BoardColumn, BoardMember, KanbanRepository, Task } from '@/infrastructure/kanban/kanban.repository';
+import { cancelTaskReminder, scheduleTaskReminder } from '@/infrastructure/notifications/task-reminders';
 import { friendlyAuthError } from '@/screens/auth-error';
 import { theme } from '@/theme';
 
@@ -148,7 +149,7 @@ export default function KanbanScreen() {
   const createTask = async () => {
     if (!selected || !taskTitle.trim() || !taskColumn) return;
     try {
-      await repository.createTask(selected.id, {
+      const created = await repository.createTask(selected.id, {
         title: taskTitle.trim(),
         columnId: taskColumn,
         priority: taskPriority,
@@ -160,6 +161,14 @@ export default function KanbanScreen() {
         recurrence: taskRecurrence === 'weekly' && recurrence.length ? { type: 'weekly', days: recurrence } : undefined,
         tags: taskTags.split(',').map((tag) => tag.trim()).filter(Boolean),
       });
+      if (taskDate && taskTime) {
+        void scheduleTaskReminder({
+          id: created.id,
+          title: taskTitle.trim(),
+          dueDate: taskDate,
+          dueTime: taskTime,
+        });
+      }
       resetTaskForm();
       await loadBoards(selected.id);
     } catch (e) {
@@ -217,7 +226,10 @@ export default function KanbanScreen() {
     return runTaskAction(() => repository.moveTask(task.id, prevColumn.id));
   };
 
-  const completeTask = (task: Task) => runTaskAction(() => repository.completeTask(task.id));
+  const completeTask = (task: Task) => runTaskAction(async () => {
+    await repository.completeTask(task.id);
+    void cancelTaskReminder(task.id);
+  });
 
   const startEditTask = (task: Task) => {
     setConfirmKey(null);
@@ -239,7 +251,10 @@ export default function KanbanScreen() {
       return;
     }
     return runTaskAction(() => repository.deleteTask(task.id), true)
-      .then(() => setConfirmKey(null));
+      .then(() => {
+        setConfirmKey(null);
+        void cancelTaskReminder(task.id);
+      });
   };
 
   const deleteColumn = (column: BoardColumn) => {

@@ -18,11 +18,10 @@ jest.mock('../src/contexts/auth-context', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-jest.mock(
-  '../src/infrastructure/notifications/task-reminders',
-  () => ({ scheduleTaskReminder: jest.fn(), cancelTaskReminder: jest.fn() }),
-  { virtual: true }
-);
+jest.mock('../src/infrastructure/notifications/task-reminders', () => ({
+  scheduleTaskReminder: jest.fn(),
+  cancelTaskReminder: jest.fn(),
+}));
 
 jest.mock('axios', () => {
   const instance = {
@@ -115,6 +114,18 @@ describeNative('Task reminders wiring', () => {
     fireEvent.press(getByTestId('task-delete'));
     fireEvent.press(getByTestId('task-delete-confirm'));
     await waitFor(() => expect(http().delete).toHaveBeenCalledWith('/api/kanban/tasks/t1', undefined));
+    await waitFor(() => expect(mockCancel).toHaveBeenCalledWith('t1'));
+  });
+
+  it('completar una tarea cancela su aviso', async () => {
+    mockBoard();
+    http().post.mockResolvedValue({ data: {} });
+    const { getByTestId, getByText, findByText } = render(<KanbanScreen />);
+    await findByText('Vieja');
+    fireEvent.press(getByTestId('task-detail-t1'));
+    await findByText('Detalle de tarea');
+    fireEvent.press(getByText('Completar'));
+    await waitFor(() => expect(http().post).toHaveBeenCalledWith('/api/kanban/tasks/t1/complete', {}, undefined));
     await waitFor(() => expect(mockCancel).toHaveBeenCalledWith('t1'));
   });
 });
